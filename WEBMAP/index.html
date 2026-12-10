@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LokalMap — Jelajahi Tempat Nyaman di Sekitarmu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-cream text-forest font-sans antialiased">
+
+  <!-- TOP NAVBAR -->
+  <header id="main-navbar" class="bg-surface border-b-[1.5px] border-sage sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Kiri: Brand + Search -->
+      <div class="flex items-center gap-4 flex-1 min-w-0">
+        <a href="#tempat-umum" id="nav-brand" class="text-lg font-bold tracking-tight text-forest shrink-0 hover:text-olive transition-colors">
+          LokalMap
+        </a>
+        <div id="nav-search-wrap" class="flex-1 max-w-sm">
+          <label for="global-search" class="sr-only">Cari tempat</label>
+          <input
+            id="global-search"
+            type="search"
+            placeholder="Cari tempat..."
+            class="w-full px-3.5 py-1.5 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest placeholder:text-forest/60 focus:outline-none focus:border-olive"
+          />
+        </div>
+      </div>
+
+      <!-- Kanan: Menu Navigasi + Avatar / Masuk -->
+      <nav class="flex items-center gap-4 sm:gap-6 shrink-0">
+        <a href="#tempat-umum" data-nav="explore" class="nav-link text-sm font-medium text-forest hover:text-olive transition-colors">
+          Jelajah
+        </a>
+        <a href="#tempat-umum" data-nav="explore" class="nav-link text-sm font-medium text-forest hover:text-olive transition-colors">
+          Tempat Umum
+        </a>
+
+        <!-- Tombol Masuk (tampil saat belum masuk / di halaman Masuk) -->
+        <button
+          id="nav-login-btn"
+          type="button"
+          class="btn-outline px-4 py-1.5 rounded-lg text-sm font-medium"
+        >
+          Masuk
+        </button>
+
+        <!-- Avatar Pengguna (tampil saat sudah masuk) -->
+        <button
+          id="nav-avatar-btn"
+          type="button"
+          title="Profil Pengguna"
+          class="hidden w-9 h-9 rounded-full border-[1.5px] border-forest bg-sage/40 text-forest text-xs font-bold flex items-center justify-center overflow-hidden hover:bg-sage/70 transition-colors"
+        >
+          NP
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main id="app-main">
+
+    <!-- ==================== VIEW: TEMPAT UMUM (WIREFRAME 3) ==================== -->
+    <section id="view-explore" class="flex flex-col">
+      <!-- Sub-header Bar: Judul + Filter Kategori + Tambah Tempat -->
+      <div class="bg-surface border-b-[1.5px] border-sage">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 sm:gap-4 min-w-0">
+            <h1 class="text-lg font-bold text-forest shrink-0">Tempat Umum</h1>
+            <div id="category-filters" class="flex items-center gap-2 overflow-x-auto pb-0.5">
+              <button type="button" data-category="Semua" class="pill-btn is-active px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium shrink-0">
+                Semua
+              </button>
+              <button type="button" data-category="Kafe" class="pill-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium shrink-0">
+                Kafe
+              </button>
+              <button type="button" data-category="Perpustakaan" class="pill-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium shrink-0">
+                Perpustakaan
+              </button>
+              <button type="button" data-category="Taman" class="pill-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium shrink-0">
+                Taman
+              </button>
+              <button type="button" data-category="Coworking" class="pill-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium shrink-0">
+                Coworking
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="btn-open-add-place"
+            type="button"
+            class="btn-primary px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium shrink-0"
+          >
+            + Tambah Tempat
+          </button>
+        </div>
+      </div>
+
+      <!-- Split View: Daftar Tempat (Kiri) + Peta Interaktif (Kanan) -->
+      <div class="max-w-[1440px] w-full mx-auto flex-1 flex flex-col lg:flex-row lg:h-[calc(100vh-123px)]">
+        <!-- Daftar Kartu Tempat -->
+        <aside class="w-full lg:w-[390px] xl:w-[420px] shrink-0 p-4 overflow-y-auto custom-scroll space-y-3 border-t-[1.5px] lg:border-t-0 lg:border-r-[1.5px] border-sage bg-cream">
+          <div id="place-list" class="space-y-3">
+            <!-- Kartu tempat dirender via JavaScript -->
+          </div>
+          <div id="place-empty-state" class="hidden wireframe-card rounded-xl p-6 text-center">
+            <p class="text-sm font-medium text-forest">Tempat tidak ditemukan.</p>
+            <p class="text-xs text-forest/70 mt-1">Coba ubah kata kunci pencarian atau tambahkan tempat baru.</p>
+          </div>
+        </aside>
+
+        <!-- Peta Interaktif -->
+        <div class="flex-1 relative min-h-[300px] sm:min-h-[380px] lg:min-h-0">
+          <div id="explore-map" class="map-canvas w-full h-full min-h-[300px] sm:min-h-[380px] lg:min-h-0">
+            <!-- Peta & pin dirender via js/map.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: DETAIL TEMPAT (WIREFRAME 4) ==================== -->
+    <section id="view-detail" class="hidden-view max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="mb-4">
+        <button type="button" data-back-btn class="btn-outline btn-back px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium">
+          <span class="back-arrow" aria-hidden="true">&larr;</span>
+          <span>Kembali</span>
+        </button>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Kolom Kiri: Galeri, Info Tempat, Peta Mini, Ulasan -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Galeri Foto -->
+          <div id="detail-gallery" class="wireframe-placeholder rounded-xl h-56 sm:h-64 flex items-center justify-center overflow-hidden">
+            <span class="text-xs sm:text-sm text-forest/75">[Galeri foto]</span>
+          </div>
+
+          <!-- Judul Tempat & Tombol Aksi -->
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div class="space-y-1">
+              <h1 id="detail-title" class="text-2xl font-bold text-forest">Cafe Example</h1>
+              <p id="detail-meta" class="text-sm text-forest/80">Kafe · Buka sampai 22.00 · Jl. Melati No. 1</p>
+              <p id="detail-description" class="text-sm text-forest/90 pt-1 hidden"></p>
+              <p id="detail-supporting" class="text-xs text-forest/70 hidden"></p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <button id="btn-save-place" type="button" class="btn-outline px-4 py-2 rounded-lg text-sm font-medium">
+                Simpan
+              </button>
+              <button id="btn-open-review" type="button" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
+                Tulis ulasan
+              </button>
+            </div>
+          </div>
+
+          <!-- Peta Mini Lokasi -->
+          <div id="detail-mini-map" class="wireframe-placeholder rounded-xl h-32 sm:h-36 relative overflow-hidden flex items-center justify-center">
+            <span class="text-xs text-forest/75">[Peta mini lokasi]</span>
+          </div>
+
+          <!-- Bagian Ulasan -->
+          <div class="pt-2">
+            <h2 id="detail-reviews-heading" class="text-base font-bold text-forest mb-3">Ulasan (0)</h2>
+            <div id="detail-reviews-list" class="divide-y divide-sage/60">
+              <!-- Daftar ulasan dirender via JavaScript -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Kartu Sensor IoT Prototype -->
+        <aside class="lg:col-span-5">
+          <div class="wireframe-card rounded-xl p-5 space-y-4">
+            <!-- Header Prototype -->
+            <div class="space-y-1.5">
+              <span class="inline-block px-3 py-0.5 rounded-full border border-sage bg-cream/70 text-xs font-medium text-forest">
+                Prototype
+              </span>
+              <p id="iot-profile-line" class="text-xs font-medium text-forest/80 pt-1">
+                PROFIL LOKASI · Indoor · Device AS-001
+              </p>
+              <p id="iot-updated-line" class="text-xs text-forest/65">
+                Diperbarui 5 menit lalu
+              </p>
+            </div>
+
+            <!-- Box Paling Cocok Untuk -->
+            <div class="rounded-lg bg-cream/90 border border-sage/60 px-4 py-3 flex items-center justify-between">
+              <div>
+                <p class="text-xs text-forest/75">Paling cocok untuk</p>
+                <p id="iot-best-activity" class="text-base font-bold text-forest">Belajar</p>
+              </div>
+              <div class="text-right">
+                <span id="iot-best-score" class="text-2xl font-bold text-forest">95</span><span class="text-xs text-forest/70">/100</span>
+              </div>
+            </div>
+
+            <!-- Grid 2x2 Metrik Sensor -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-lg border border-sage/70 bg-cream/40 p-3">
+                <p class="text-xs text-forest/70">Suhu</p>
+                <p id="iot-temp-val" class="text-lg font-bold text-forest mt-0.5">26,5°C</p>
+                <p id="iot-temp-note" class="text-xs text-forest/70">Sedikit hangat</p>
+              </div>
+              <div class="rounded-lg border border-sage/70 bg-cream/40 p-3">
+                <p class="text-xs text-forest/70">Kelembapan</p>
+                <p id="iot-humidity-val" class="text-lg font-bold text-forest mt-0.5">62%</p>
+                <p id="iot-humidity-note" class="text-xs text-forest/70">Normal</p>
+              </div>
+              <div class="rounded-lg border border-sage/70 bg-cream/40 p-3">
+                <p class="text-xs text-forest/70">Suara</p>
+                <p id="iot-noise-val" class="text-lg font-bold text-forest mt-0.5">Tenang</p>
+                <p id="iot-noise-note" class="text-xs text-forest/70">Cocok untuk fokus</p>
+              </div>
+              <div class="rounded-lg border border-sage/70 bg-cream/40 p-3">
+                <p class="text-xs text-forest/70">Kualitas udara</p>
+                <p id="iot-air-val" class="text-lg font-bold text-forest mt-0.5">Baik*</p>
+                <p id="iot-air-note" class="text-xs text-forest/70">Estimasi</p>
+              </div>
+            </div>
+
+            <!-- Kecocokan Aktivitas -->
+            <div class="space-y-3 pt-1">
+              <h3 class="text-sm font-bold text-forest">Kecocokan aktivitas</h3>
+              <div id="iot-activity-bars" class="space-y-2.5">
+                <!-- Progress bars dirender via JavaScript -->
+              </div>
+              <p class="text-[11px] text-forest/70 pt-0.5">
+                Skor 80+ sangat cocok · 60–79 cocok · di bawah 60 kurang cocok
+              </p>
+            </div>
+
+            <!-- Tombol Lihat Riwayat Skor -->
+            <button
+              id="btn-score-history"
+              type="button"
+              class="btn-outline w-full py-2.5 rounded-lg text-sm font-medium"
+            >
+              Lihat riwayat skor
+            </button>
+
+            <p class="text-[11px] text-forest/65">*Estimasi dari sensor prototipe</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: MASUK (WIREFRAME 1) ==================== -->
+    <section id="view-login" class="hidden-view max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+      <div class="mb-5">
+        <button type="button" data-back-btn class="btn-outline btn-back px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium">
+          <span class="back-arrow" aria-hidden="true">&larr;</span>
+          <span>Kembali</span>
+        </button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <!-- Kiri: Ilustrasi / Foto Peta Kota -->
+        <div class="md:col-span-6">
+          <div class="wireframe-placeholder rounded-xl h-56 sm:h-80 md:h-[420px] flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
+            <svg class="w-40 h-40 text-sage/60 mb-3" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+              <rect x="12" y="12" width="136" height="136" rx="12" stroke="currentColor" stroke-width="2" stroke-dasharray="5 5"/>
+              <path d="M24 55 L75 38 L136 62" stroke="currentColor" stroke-width="2"/>
+              <path d="M40 24 L58 136" stroke="currentColor" stroke-width="2"/>
+              <path d="M106 24 L92 136" stroke="currentColor" stroke-width="2"/>
+              <circle cx="75" cy="70" r="10" fill="#637545" fill-opacity="0.35" stroke="#455230" stroke-width="2"/>
+              <circle cx="75" cy="70" r="3.5" fill="#455230"/>
+            </svg>
+            <span class="text-xs sm:text-sm text-forest/75">[Ilustrasi / foto peta kota]</span>
+          </div>
+        </div>
+
+        <!-- Kanan: Form Masuk -->
+        <div class="md:col-span-6 max-w-md w-full mx-auto">
+          <h1 id="auth-heading" class="text-2xl sm:text-3xl font-bold text-forest">Masuk ke LokalMap</h1>
+          <p id="auth-subheading" class="text-sm text-forest/75 mt-1.5">Temukan tempat nyaman di sekitarmu.</p>
+
+          <form id="login-form" class="mt-6 space-y-4">
+            <div id="register-name-wrap" class="hidden">
+              <label for="login-name" class="block text-sm font-medium text-forest mb-1.5">Nama Lengkap</label>
+              <input
+                id="login-name"
+                type="text"
+                placeholder="Nama Pengguna"
+                class="w-full px-3.5 py-2.5 text-sm bg-surface border-[1.5px] border-sage rounded-lg text-forest placeholder:text-forest/50 focus:outline-none focus:border-olive"
+              />
+            </div>
+
+            <div>
+              <label for="login-email" class="block text-sm font-medium text-forest mb-1.5">Email</label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                placeholder="nama@email.com"
+                class="w-full px-3.5 py-2.5 text-sm bg-surface border-[1.5px] border-sage rounded-lg text-forest placeholder:text-forest/50 focus:outline-none focus:border-olive"
+              />
+            </div>
+
+            <div>
+              <label for="login-password" class="block text-sm font-medium text-forest mb-1.5">Kata sandi</label>
+              <input
+                id="login-password"
+                type="password"
+                required
+                placeholder="••••••••"
+                class="w-full px-3.5 py-2.5 text-sm bg-surface border-[1.5px] border-sage rounded-lg text-forest placeholder:text-forest/50 focus:outline-none focus:border-olive"
+              />
+            </div>
+
+            <div class="flex items-center justify-between text-xs sm:text-sm">
+              <label class="inline-flex items-center gap-2 text-forest cursor-pointer">
+                <input id="login-remember" type="checkbox" class="rounded border-sage accent-olive" />
+                <span>Ingat saya</span>
+              </label>
+              <button id="btn-forgot-password" type="button" class="underline text-forest hover:text-olive">
+                Lupa sandi?
+              </button>
+            </div>
+
+            <button id="auth-submit-btn" type="submit" class="btn-primary w-full py-2.5 rounded-lg text-sm font-semibold">
+              Masuk
+            </button>
+          </form>
+
+          <p class="text-center text-xs text-forest/70 my-3.5">atau</p>
+
+          <button id="btn-google-login" type="button" class="btn-outline w-full py-2.5 rounded-lg text-sm font-medium">
+            Lanjut dengan Google
+          </button>
+
+          <p class="text-center text-xs sm:text-sm text-forest/80 mt-5">
+            <span id="auth-switch-label">Belum punya akun?</span>
+            <button id="btn-toggle-register" type="button" class="underline font-semibold text-forest hover:text-olive ml-1">
+              Daftar
+            </button>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PROFIL PENGGUNA (WIREFRAME 2) ==================== -->
+    <section id="view-profile" class="hidden-view max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div class="mb-4">
+        <button type="button" data-back-btn class="btn-outline btn-back px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium">
+          <span class="back-arrow" aria-hidden="true">&larr;</span>
+          <span>Kembali</span>
+        </button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        <!-- Kartu Profil Kiri -->
+        <aside class="md:col-span-4 lg:col-span-3">
+          <div class="wireframe-card rounded-xl p-5 text-center space-y-4">
+            <button
+              id="profile-avatar-wrap"
+              type="button"
+              title="Ubah foto profil"
+              class="w-20 h-20 rounded-full wireframe-placeholder mx-auto flex items-center justify-center overflow-hidden hover:border-olive transition-colors cursor-pointer"
+            >
+              <span class="text-xs text-forest/75">Foto</span>
+            </button>
+
+            <div>
+              <h1 id="profile-name" class="text-lg font-bold text-forest">Nama Pengguna</h1>
+              <p id="profile-email" class="text-xs text-forest/75 mt-0.5">nama@email.com</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div>
+                <p id="profile-review-count" class="text-base font-bold text-forest">0</p>
+                <p class="text-xs text-forest/70">Ulasan</p>
+              </div>
+              <div>
+                <p id="profile-saved-count" class="text-base font-bold text-forest">0</p>
+                <p class="text-xs text-forest/70">Tersimpan</p>
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-1">
+              <button id="btn-edit-profile" type="button" class="btn-outline w-full py-2 rounded-lg text-sm font-medium">
+                Edit profil
+              </button>
+              <button id="btn-logout" type="button" class="btn-outline w-full py-2 rounded-lg text-sm font-medium">
+                Keluar
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Konten Tab Profil Kanan -->
+        <div class="md:col-span-8 lg:col-span-9 space-y-4">
+          <!-- Pill Tabs -->
+          <div id="profile-tabs" class="flex flex-wrap items-center gap-2">
+            <button type="button" data-tab="reviews" class="pill-btn is-active px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium">
+              Ulasan saya
+            </button>
+            <button type="button" data-tab="saved" class="pill-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium">
+              Tempat tersimpan
+            </button>
+            <button type="button" data-tab="settings" class="pill-btn px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium">
+              Pengaturan
+            </button>
+          </div>
+
+          <!-- Daftar Konten Tab -->
+          <div id="profile-tab-content" class="space-y-3">
+            <!-- Konten tab dirender via JavaScript -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal: Tambah Tempat Baru -->
+  <div id="modal-add-place" class="hidden modal-backdrop fixed inset-0 z-50 bg-forest/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="wireframe-card modal-panel rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scroll p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-sage/60 pb-3">
+        <h2 class="text-lg font-bold text-forest">Tambah Tempat Baru</h2>
+        <button type="button" data-close-modal="modal-add-place" class="text-sm font-medium text-forest/70 hover:text-forest px-2 py-1">
+          Tutup
+        </button>
+      </div>
+
+      <form id="form-add-place" class="space-y-3.5">
+        <div>
+          <label for="place-name" class="block text-xs sm:text-sm font-medium text-forest mb-1">Nama Tempat *</label>
+          <input id="place-name" type="text" required placeholder="Contoh: Taman Anggrek Nusantara"
+            class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="place-category" class="block text-xs sm:text-sm font-medium text-forest mb-1">Kategori *</label>
+            <select id="place-category" required
+              class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive">
+              <option value="Kafe">Kafe</option>
+              <option value="Perpustakaan">Perpustakaan</option>
+              <option value="Taman">Taman</option>
+              <option value="Coworking">Coworking</option>
+              <option value="Tempat Wisata">Tempat Wisata</option>
+              <option value="Gedung">Gedung</option>
+              <option value="Fasilitas Umum">Fasilitas Umum</option>
+            </select>
+          </div>
+          <div>
+            <label for="place-hours" class="block text-xs sm:text-sm font-medium text-forest mb-1">Jam Operasional *</label>
+            <input id="place-hours" type="text" required placeholder="Buka sampai 22.00"
+              class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive" />
+          </div>
+        </div>
+
+        <div>
+          <label for="place-address" class="block text-xs sm:text-sm font-medium text-forest mb-1">Alamat / Lokasi *</label>
+          <input id="place-address" type="text" required placeholder="Contoh: Jl. Diponegoro No. 12"
+            class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive" />
+        </div>
+
+        <div>
+          <label for="place-description" class="block text-xs sm:text-sm font-medium text-forest mb-1">Deskripsi *</label>
+          <textarea id="place-description" rows="3" required placeholder="Ceritakan suasana, fasilitas, dan keunggulan tempat ini..."
+            class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="place-env" class="block text-xs font-medium text-forest mb-1">Tipe Lokasi</label>
+            <select id="place-env"
+              class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive">
+              <option value="Indoor">Indoor</option>
+              <option value="Outdoor">Outdoor</option>
+              <option value="Semi-Outdoor">Semi-Outdoor</option>
+            </select>
+          </div>
+          <div>
+            <label for="place-distance" class="block text-xs font-medium text-forest mb-1">Estimasi Jarak</label>
+            <input id="place-distance" type="text" placeholder="500 m" value="500 m"
+              class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive" />
+          </div>
+          <div>
+            <label for="place-device" class="block text-xs font-medium text-forest mb-1">ID Sensor IoT</label>
+            <input id="place-device" type="text" placeholder="AS-005"
+              class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive" />
+          </div>
+        </div>
+
+        <div>
+          <label for="place-supporting" class="block text-xs sm:text-sm font-medium text-forest mb-1">Informasi Pendukung (Fasilitas / Catatan)</label>
+          <input id="place-supporting" type="text" placeholder="Contoh: Wi-Fi cepat, colokan listrik, area parkir luas"
+            class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive" />
+        </div>
+
+        <div>
+          <label for="place-photo-file" class="block text-xs sm:text-sm font-medium text-forest mb-1">Foto Tempat (Opsional)</label>
+          <input id="place-photo-file" type="file" accept="image/*"
+            class="w-full text-xs text-forest file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-sage file:bg-cream file:text-forest file:font-medium hover:file:border-olive cursor-pointer" />
+          <div id="place-photo-preview-wrap" class="hidden mt-2 relative inline-block">
+            <img id="place-photo-preview" src="" alt="Preview foto tempat" class="w-32 h-20 object-cover rounded-lg border border-sage" />
+            <button id="btn-remove-place-photo" type="button" class="mt-1 block text-xs underline text-forest/80 hover:text-forest">Hapus foto</button>
+          </div>
+          <input id="place-photo" type="url" placeholder="Atau tempel URL foto (https://...)"
+            class="w-full mt-2 px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive" />
+        </div>
+
+        <div>
+          <p class="block text-xs font-medium text-forest mb-1">Posisi Pin di Peta (klik pada peta untuk memilih lokasi)</p>
+          <div id="place-pin-picker" class="map-canvas h-32 rounded-lg border-[1.5px] border-sage cursor-crosshair relative"></div>
+          <input id="place-coord-x" type="hidden" value="50" />
+          <input id="place-coord-y" type="hidden" value="50" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" data-close-modal="modal-add-place" class="btn-outline px-4 py-2 rounded-lg text-sm font-medium">
+            Batal
+          </button>
+          <button type="submit" class="btn-primary px-5 py-2 rounded-lg text-sm font-semibold">
+            Simpan Tempat
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Tulis Ulasan -->
+  <div id="modal-add-review" class="hidden modal-backdrop fixed inset-0 z-50 bg-forest/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="wireframe-card modal-panel rounded-xl w-full max-w-md p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-sage/60 pb-3">
+        <h2 class="text-lg font-bold text-forest">Tulis Ulasan</h2>
+        <button type="button" data-close-modal="modal-add-review" class="text-sm font-medium text-forest/70 hover:text-forest px-2 py-1">
+          Tutup
+        </button>
+      </div>
+
+      <form id="form-add-review" class="space-y-4">
+        <div>
+          <label for="review-author" class="block text-xs sm:text-sm font-medium text-forest mb-1">Nama Pengulas *</label>
+          <input id="review-author" type="text" required placeholder="Nama Anda"
+            class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive" />
+        </div>
+
+        <div>
+          <label for="review-rating" class="block text-xs sm:text-sm font-medium text-forest mb-1">Penilaian (Bintang) *</label>
+          <select id="review-rating" required
+            class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive">
+            <option value="5">5 / 5 — Sangat Nyaman</option>
+            <option value="4">4 / 5 — Nyaman</option>
+            <option value="3">3 / 5 — Cukup</option>
+            <option value="2">2 / 5 — Kurang Nyaman</option>
+            <option value="1">1 / 5 — Tidak Nyaman</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="review-text" class="block text-xs sm:text-sm font-medium text-forest mb-1">Ulasan Anda *</label>
+          <textarea id="review-text" rows="3" required placeholder="Bagikan pengalaman Anda di tempat ini..."
+            class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive"></textarea>
+        </div>
+
+        <div>
+          <label for="review-photo-file" class="block text-xs sm:text-sm font-medium text-forest mb-1">Tambah Foto Ulasan (Opsional)</label>
+          <input id="review-photo-file" type="file" accept="image/*"
+            class="w-full text-xs text-forest file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-sage file:bg-cream file:text-forest file:font-medium hover:file:border-olive cursor-pointer" />
+          <div id="review-photo-preview-wrap" class="hidden mt-2">
+            <img id="review-photo-preview" src="" alt="Preview foto ulasan" class="w-32 h-24 object-cover rounded-lg border border-sage" />
+            <button id="btn-remove-review-photo" type="button" class="mt-1 text-xs underline text-forest/80 hover:text-forest">Hapus foto</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-1">
+          <button type="button" data-close-modal="modal-add-review" class="btn-outline px-4 py-2 rounded-lg text-sm font-medium">
+            Batal
+          </button>
+          <button type="submit" class="btn-primary px-5 py-2 rounded-lg text-sm font-semibold">
+            Kirim Ulasan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Ulasan (dari Profil) -->
+  <div id="modal-edit-review" class="hidden modal-backdrop fixed inset-0 z-50 bg-forest/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="wireframe-card modal-panel rounded-xl w-full max-w-md p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-sage/60 pb-3">
+        <h2 class="text-lg font-bold text-forest">Edit Ulasan</h2>
+        <button type="button" data-close-modal="modal-edit-review" class="text-sm font-medium text-forest/70 hover:text-forest px-2 py-1">
+          Tutup
+        </button>
+      </div>
+
+      <form id="form-edit-review" class="space-y-4">
+        <input id="edit-review-place-id" type="hidden" />
+        <input id="edit-review-id" type="hidden" />
+        <div>
+          <label for="edit-review-rating" class="block text-xs sm:text-sm font-medium text-forest mb-1">Penilaian (Bintang)</label>
+          <select id="edit-review-rating" required
+            class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive">
+            <option value="5">5 / 5</option>
+            <option value="4">4 / 5</option>
+            <option value="3">3 / 5</option>
+            <option value="2">2 / 5</option>
+            <option value="1">1 / 5</option>
+          </select>
+        </div>
+        <div>
+          <label for="edit-review-text" class="block text-xs sm:text-sm font-medium text-forest mb-1">Teks Ulasan</label>
+          <textarea id="edit-review-text" rows="3" required
+            class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive"></textarea>
+        </div>
+        <div>
+          <label for="edit-review-photo-file" class="block text-xs sm:text-sm font-medium text-forest mb-1">Foto Ulasan (Opsional)</label>
+          <input id="edit-review-photo-file" type="file" accept="image/*"
+            class="w-full text-xs text-forest file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-sage file:bg-cream file:text-forest file:font-medium hover:file:border-olive cursor-pointer" />
+          <div id="edit-review-photo-preview-wrap" class="hidden mt-2">
+            <img id="edit-review-photo-preview" src="" alt="Preview foto ulasan" class="w-32 h-24 object-cover rounded-lg border border-sage" />
+            <button id="btn-remove-edit-review-photo" type="button" class="mt-1 text-xs underline text-forest/80 hover:text-forest">Hapus foto</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2.5">
+          <button type="button" data-close-modal="modal-edit-review" class="btn-outline px-4 py-2 rounded-lg text-sm font-medium">
+            Batal
+          </button>
+          <button type="submit" class="btn-primary px-5 py-2 rounded-lg text-sm font-semibold">
+            Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Profil -->
+  <div id="modal-edit-profile" class="hidden modal-backdrop fixed inset-0 z-50 bg-forest/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="wireframe-card modal-panel rounded-xl w-full max-w-md p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-sage/60 pb-3">
+        <h2 class="text-lg font-bold text-forest">Edit Profil</h2>
+        <button type="button" data-close-modal="modal-edit-profile" class="text-sm font-medium text-forest/70 hover:text-forest px-2 py-1">
+          Tutup
+        </button>
+      </div>
+      <form id="form-edit-profile" class="space-y-4">
+        <div class="flex items-center gap-4">
+          <div id="edit-profile-avatar-preview-wrap" class="w-16 h-16 rounded-full wireframe-placeholder shrink-0 flex items-center justify-center overflow-hidden">
+            <img id="edit-profile-avatar-preview" src="" alt="Preview foto profil" class="hidden w-full h-full object-cover" />
+            <span id="edit-profile-avatar-empty" class="text-xs text-forest/75">Foto</span>
+          </div>
+          <div class="min-w-0 flex-1 space-y-1">
+            <label for="edit-profile-avatar-file" class="block text-xs sm:text-sm font-medium text-forest">Foto Profil</label>
+            <input id="edit-profile-avatar-file" type="file" accept="image/*"
+              class="w-full text-xs text-forest file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border file:border-sage file:bg-cream file:text-forest file:font-medium hover:file:border-olive cursor-pointer" />
+            <button id="btn-remove-profile-avatar" type="button" class="hidden text-xs underline text-forest/80 hover:text-forest">Hapus foto profil</button>
+          </div>
+        </div>
+        <div>
+          <label for="edit-profile-name" class="block text-xs sm:text-sm font-medium text-forest mb-1">Nama Pengguna</label>
+          <input id="edit-profile-name" type="text" required
+            class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive" />
+        </div>
+        <div>
+          <label for="edit-profile-email" class="block text-xs sm:text-sm font-medium text-forest mb-1">Email</label>
+          <input id="edit-profile-email" type="email" required
+            class="w-full px-3 py-2 text-sm bg-cream/60 border-[1.5px] border-sage rounded-lg text-forest focus:outline-none focus:border-olive" />
+        </div>
+        <div class="flex items-center justify-end gap-2.5">
+          <button type="button" data-close-modal="modal-edit-profile" class="btn-outline px-4 py-2 rounded-lg text-sm font-medium">
+            Batal
+          </button>
+          <button type="submit" class="btn-primary px-5 py-2 rounded-lg text-sm font-semibold">
+            Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Riwayat Skor Sensor IoT -->
+  <div id="modal-score-history" class="hidden modal-backdrop fixed inset-0 z-50 bg-forest/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="wireframe-card modal-panel rounded-xl w-full max-w-md p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-sage/60 pb-3">
+        <div>
+          <h2 class="text-lg font-bold text-forest">Riwayat Skor Lokasi</h2>
+          <p id="history-device-subtitle" class="text-xs text-forest/70">Device AS-001</p>
+        </div>
+        <button type="button" data-close-modal="modal-score-history" class="text-sm font-medium text-forest/70 hover:text-forest px-2 py-1">
+          Tutup
+        </button>
+      </div>
+      <div id="score-history-list" class="space-y-2.5 max-h-72 overflow-y-auto custom-scroll">
+        <!-- Riwayat skor dirender via JavaScript -->
+      </div>
+      <div class="text-right">
+        <button type="button" data-close-modal="modal-score-history" class="btn-outline px-4 py-1.5 rounded-lg text-sm font-medium">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Pratinjau Foto Besar -->
+  <div id="modal-image-preview" class="hidden modal-backdrop fixed inset-0 z-50 bg-forest/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="wireframe-card modal-panel rounded-xl max-w-2xl w-full p-3 sm:p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <p id="image-preview-caption" class="text-xs sm:text-sm font-medium text-forest truncate"></p>
+        <button type="button" data-close-modal="modal-image-preview" class="text-sm font-medium text-forest/80 hover:text-forest px-2 py-1">
+          Tutup
+        </button>
+      </div>
+      <div class="rounded-lg overflow-hidden bg-cream/60 max-h-[75vh] flex items-center justify-center">
+        <img id="image-preview-full" src="" alt="Pratinjau foto" class="max-h-[75vh] w-auto object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi Ringan -->
+  <div id="toast-notice" class="hidden toast-animate fixed bottom-5 right-5 z-50 bg-forest text-cream px-4 py-2.5 rounded-lg text-sm shadow-lg border border-olive">
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
